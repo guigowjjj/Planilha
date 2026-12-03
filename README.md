@@ -14,6 +14,8 @@ Na aba **Ocorrências**:
    - Nome Completo Publicador
    - Observação
 
+3. (Opção ligada por padrão) Troca a coluna A pelo nome da fonte tirado do link da coluna B, com a mesma regra do script `preencherFonteNoticias`: sites da lista de exceções ganham o nome formatado (ex.: `OGLOBO` → `O GLOBO`, `ESTADAO` → `ESTADÃO`); os demais saem em maiúsculas com dois-pontos (ex.: `VALOR:`). O cabeçalho fica igual. Para acrescentar exceções, edite o objeto `EXCECOES` no `index.html`.
+
 As colunas são encontradas pelo nome, então funciona mesmo se a exportação mudar a ordem delas. Nenhuma linha de dados é removida, reordenada ou alterada. As abas Publicadores, Tags e Grupos ficam como estão.
 
 O arquivo de saída sai como `Cópia de <nome original>.xlsx`.

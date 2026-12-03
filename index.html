@@ -37,6 +37,7 @@ h1{font:700 clamp(30px,5vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 
 .erro{color:var(--coral)}
 .barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
 #aviso{color:var(--muted);font-size:14px}
+.opt{display:flex;gap:10px;align-items:center;margin-top:16px;min-height:44px;cursor:pointer}.opt input{width:20px;height:20px;accent-color:#00463c;flex:none}
 .regra{margin-top:28px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:15px}
 .regra b{color:var(--ink)}
 .cols{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -55,6 +56,7 @@ h1{font:700 clamp(30px,5vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 
 <span>ou toque para escolher · .xlsx, .xls ou .csv · pode ser várias de uma vez</span>
 <input id="arq" type="file" accept=".xlsx,.xls,.csv" multiple hidden>
 </label>
+<label class="opt"><input type="checkbox" id="fonte" checked> Preencher a coluna A com o nome da fonte (O GLOBO, ESTADÃO…) a partir do link</label>
 <ul id="lista"></ul>
 <div class="barra" id="barra" hidden>
 <button class="btn" id="todas">Baixar todas</button>
@@ -64,13 +66,35 @@ h1{font:700 clamp(30px,5vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 
 <div class="regra">
 <b>O que é feito, sempre igual:</b> na aba Ocorrências, apaga tudo acima da linha de cabeçalho (o "Filtro:" e as linhas vazias) e mantém só estas colunas, nesta ordem:
 <div class="cols"><code>Serviço</code><code>Link ocorrência</code><code>Data publicação</code><code>Nome Completo Publicador</code><code>Observação</code></div>
+<p style="margin:10px 0 0">Com a opção de fonte ligada, a coluna A (Serviço) é trocada pelo nome do site tirado do link: os sites da lista de exceções ganham o nome bonito (ex.: OGLOBO → O GLOBO); os outros saem em maiúsculas com dois-pontos (ex.: VALOR:). O cabeçalho continua igual.</p>
 <p style="margin:10px 0 0">Nenhuma linha de dados é removida, reordenada ou alterada. Tudo roda no seu navegador; o arquivo não é enviado para lugar nenhum.</p>
 </div>
 </div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 // Núcleo: recebe um workbook SheetJS e devolve um novo workbook no formato enxuto.
-function enxugar(XLSX, wb) {
+const EXCECOES = {
+  "ODIA": "O DIA", "OGLOBO": "O GLOBO", "FOLHA": "FOLHA", "ESTADAO": "ESTADÃO",
+  "BRAZILJOURNAL": "BRAZIL JOURNAL", "OPOVO": "O POVO", "NOTICIASAGRICOLAS": "NOTICIAS AGRICOLAS",
+  "INVISTAJA": "INVISTA JA", "AGENCIAINFRA": "AGENCIA INFRA", "CANALENERGIA": "CANAL ENERGIA",
+  "MONEY TIMES": "MONEY TIMES", "SEUDINHEIRO": "SEU DINHEIRO", "ROACONTECE": "RO ACONTECE",
+  "FINANCENEWS": "FINANCE NEWS", "OCAJU": "O CAJU", "SERGIPEEMDEBATE": "SERGIPE EM DEBATE",
+  "ECONOMIAEMPAUTA": "ECONOMIA EM PAUTA", "MINHAS ECONOMIAS": "MINHAS ECONOMIAS",
+  "DIARIODOCOMERCIO": "DIARIO DO COMERCIO", "ENERGIALIMPA": "ENERGIA LIMPA",
+  "OMATOGROSSENSE": "O MATOGROSSENSE", "PAGINADEPOLICIA": "PAGINA DE POLICIA",
+  "RADIOLITORALFM": "RADIO LITORAL FM", "DESTAQUENOTICIAS": "DESTAQUE NOTICIAS",
+  "TRIBUNALIVREBRASIL": "TRIBUNA LIVRE BRASIL", "PORTALDOHOLANDA": "PORTAL DO HOLANDA"
+};
+// Mesma regra do script preencherFonteNoticias: nome do site a partir do link
+function fonteDoLink(url) {
+  if (!url) return "";
+  const m = String(url).match(/https?:\/\/(?:www\.)?([^./]+)/i);
+  if (!m) return "";
+  const site = m[1].toUpperCase();
+  return EXCECOES[site] || site + ":";
+}
+function enxugar(XLSX, wb, opcoes) {
+  const preencherFonte = !opcoes || opcoes.fonte !== false;
   const MANTER = ["Serviço", "Link ocorrência", "Data publicação", "Nome Completo Publicador", "Observação"];
   const nomeAba = wb.SheetNames.find(n => n.trim().toLowerCase() === "ocorrências") || wb.SheetNames[0];
   const ws = wb.Sheets[nomeAba];
@@ -85,6 +109,7 @@ function enxugar(XLSX, wb) {
   const dados = linhas.slice(iCab + 1)
     .filter(r => r.some(v => v !== "" && v != null))
     .map(r => idx.map(i => r[i] ?? ""));
+  if (preencherFonte) for (const r of dados) r[0] = fonteDoLink(r[1]);
   const novo = XLSX.utils.book_new();
   for (const n of wb.SheetNames) {
     if (n === nomeAba) {
@@ -114,7 +139,7 @@ async function processar(files){
     try{
       const buf=await f.arrayBuffer();
       const wb=XLSX.read(buf,{type:'array',cellDates:false,raw:false});
-      const r=enxugar(XLSX,wb);
+      const r=enxugar(XLSX,wb,{fonte:document.getElementById('fonte').checked});
       const out=XLSX.write(r.wb,{bookType:'xlsx',type:'array'});
       const p={saida:nomeSaida(f.name),blob:new Blob([out])};prontos.push(p);
       i.textContent=r.linhas+' linhas · '+r.colunasOriginais+' → 5 colunas · sai como "'+p.saida+'"';
