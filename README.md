@@ -1,32 +1,31 @@
-# Planilha — enxugar exportação de ocorrências
+# Planilha — tratamento de ocorrências
 
-Página HTML que transforma a exportação bruta de ocorrências no formato final enxuto. Não usa IA nem servidor: tudo roda no navegador e a planilha não sai do computador.
+Página HTML que transforma a exportação bruta de ocorrências na planilha final:
 
-## O que ela faz
+| Data publicação | Nome Completo Publicador | TEMA | Link ocorrência | Serviço |
+|---|---|---|---|---|
 
-Na aba **Ocorrências**:
+- Enxuga (tira o "Filtro:", linhas vazias e as colunas que não interessam)
+- Ordena da data mais antiga para a mais nova
+- **Serviço** vira o tipo de canal: Site, Instagram, X, Facebook, Threads…
+- **Nome Completo Publicador** vira o nome do veículo (ex.: `jovempannews` → Jovem Pan News)
+- **TEMA** é classificado por IA (Claude), juntando matérias do mesmo assunto no mesmo tema
+- TEMA deduzido sem texto fica em amarelo para conferir
 
-1. Apaga tudo acima da linha de cabeçalho (a linha "Filtro: …" e as linhas vazias).
-2. Monta a planilha só com estas 5 colunas, nesta ordem:
-   - Data publicação
-   - Nome Completo Publicador
-   - TEMA (sai em branco, para preencher depois)
-   - Link ocorrência
-   - Serviço
-   
-   A coluna Observação da exportação é descartada.
-3. (Opção ligada por padrão) Troca o Serviço pelo nome da fonte tirado do link, com a mesma regra do script `preencherFonteNoticias`: sites da lista de exceções ganham o nome formatado (ex.: `OGLOBO` → `O GLOBO`, `ESTADAO` → `ESTADÃO`); os demais saem em maiúsculas com dois-pontos (ex.: `VALOR:`). Para acrescentar exceções, edite o objeto `EXCECOES` no `index.html`.
-
-As colunas são encontradas pelo nome, então funciona mesmo se a exportação mudar a ordem delas. Nenhuma linha de dados é removida nem reordenada. As abas Publicadores, Tags e Grupos ficam como estão.
-
-O arquivo de saída sai como `Cópia de <nome original>.xlsx`.
+As regras completas, fixas e da IA, estão em [REGRAS.md](REGRAS.md). São as mesmas em toda planilha, para os resultados serem constantes.
 
 ## Como usar
 
-1. Baixe o `index.html` e abra no navegador (Chrome, Edge, Safari…).
-2. Arraste uma ou várias planilhas (.xlsx, .xls ou .csv) para a área indicada.
-3. Clique em **Baixar** em cada uma, ou em **Baixar todas**.
+1. Abra o `index.html` no navegador (ou pelo GitHub Pages).
+2. Cole a sua chave da API da Anthropic (fica só no seu navegador). Pelo artefato no Claude não precisa de chave.
+3. Arraste uma ou várias exportações e clique em **Baixar**. O arquivo sai como `Tratada - <nome>.xlsx`.
 
-É preciso internet ao abrir a página, para carregar a biblioteca [SheetJS](https://sheetjs.com/) que lê arquivos Excel.
+Sem chave, desmarque "Usar IA": todo o resto é feito igual e o TEMA sai em branco.
 
-Se o GitHub Pages estiver ativado, dá para usar direto pelo link do site, sem baixar nada.
+A planilha é processada no navegador. Com a IA ligada, título, descrição, link e publicador de cada ocorrência são enviados ao Claude para classificar.
+
+## Para ajustar
+
+- Regras da IA: constante `REGRAS` no `index.html` (e atualize o `REGRAS.md`).
+- Tipos de canal: lista `REDES` no `index.html`.
+- Tamanho do lote: parâmetro `TAM` (padrão 80) em `classificarComIA`.

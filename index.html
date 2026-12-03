@@ -3,165 +3,367 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Enxugar planilha</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<title>Tratar planilha</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: ferramenta de trabalho, direta, sem enfeite
-   IDEA: um balcão de protocolo — entra a exportação bruta, sai a versão carimbada
-   PICTURE: a própria área de soltar arquivos e a lista de resultados
-   COLOUR and TYPE: verde profundo + branco + coral para erro; Inter Tight + Inter
-   LAYOUT: título curto, área de upload grande, lista de arquivos prontos abaixo */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1513);--ink:light-dark(#13201d,#e8efe9);--muted:light-dark(#5b6b66,#9fb0aa);--deep:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--line:light-dark(#dbe3df,#24332f);--card:light-dark(#f4f8f5,#13201d)}
+/* VOICE: ferramenta de trabalho, direta
+   IDEA: balcão de protocolo — entra a exportação bruta, sai a planilha final carimbada
+   PICTURE: a área de soltar arquivos e a fila de arquivos com o andamento de cada etapa
+   COLOUR and TYPE: verde profundo #00463c, branco, lima clara, coral para erro; Inter Tight + Inter
+   LAYOUT: faixa de título, upload grande, ajustes, fila de resultados, regras recolhidas */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1513);--ink:light-dark(#13201d,#e8efe9);--muted:light-dark(#5b6b66,#9fb0aa);--deep:#00463c;--deep2:light-dark(#00463c,#5fae9c);--lime:#e6f5c8;--coral:#e5533f;--line:light-dark(#dbe3df,#24332f);--card:light-dark(#f4f8f5,#13201d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-.top{background:var(--deep);color:#fff;padding:clamp(28px,4vw,56px) max(5vw,16px) clamp(24px,3vw,40px)}
-.wrap{max-width:860px;margin:0 auto}
+.top{background:var(--deep);color:#fff;padding:clamp(28px,4vw,52px) max(5vw,16px) clamp(22px,3vw,36px)}
+.wrap{max-width:900px;margin:0 auto}
 h1{font:700 clamp(30px,5vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 10px;text-wrap:balance}
-.top p{margin:0;color:var(--lime);max-width:62ch}
-.band{padding:clamp(24px,3vw,44px) max(5vw,16px)}
-#drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:220px;border:2px dashed var(--deep);border-radius:16px;background:var(--card);text-align:center;padding:28px;cursor:pointer;transition:background .15s}
-:root[data-theme=dark] #drop,#drop{border-color:light-dark(#00463c,#5fae9c)}
+h2{font:600 20px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 10px}
+.top p{margin:0;color:var(--lime);max-width:64ch}
+.band{padding:clamp(22px,3vw,40px) max(5vw,16px)}
+#drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:200px;border:2px dashed var(--deep2);border-radius:16px;background:var(--card);text-align:center;padding:26px;cursor:pointer}
 #drop.over{background:light-dark(#e6f5c8,#1d3a33)}
 #drop strong{font:600 20px/1.2 "Inter Tight",Inter,sans-serif}
 #drop span{color:var(--muted);font-size:15px}
+.cfg{display:grid;gap:14px;margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:12px}
+.cfg label{display:grid;gap:4px;font-weight:500}
+.cfg small{color:var(--muted);font-weight:400;font-size:14px}
+.chk{display:flex!important;grid-template-columns:none;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:#00463c;flex:none}
+input[type=text],input[type=password]{font:16px Inter,sans-serif;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+@media(max-width:600px){.row2{grid-template-columns:minmax(0,1fr)}}
 .btn{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--deep);color:#fff;cursor:pointer}
 .btn.sec{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-.btn:focus-visible,#drop:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,#drop:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 #lista{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
-#lista li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 16px;border:1px solid var(--line);border-radius:12px}
+#lista li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px 16px;border:1px solid var(--line);border-radius:12px}
 .nome{font-weight:600;flex:1 1 240px;overflow-wrap:anywhere}
 .info{color:var(--muted);font-size:14px;flex-basis:100%;order:3}
 .erro{color:var(--coral)}
-.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
 #aviso{color:var(--muted);font-size:14px}
-.opt{display:flex;gap:10px;align-items:center;margin-top:16px;min-height:44px;cursor:pointer}.opt input{width:20px;height:20px;accent-color:#00463c;flex:none}
-.regra{margin-top:28px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:15px}
-.regra b{color:var(--ink)}
-.cols{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+details ol{padding-left:22px;color:var(--muted)}details li{margin:4px 0}
+pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;font:13px/1.5 ui-monospace,Menlo,monospace;max-height:420px;overflow:auto}
+.cols{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .cols code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font:500 14px Inter,sans-serif;color:var(--ink)}
-@media (prefers-reduced-motion:reduce){#drop{transition:none}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-<h1>Enxugar planilha de ocorrências</h1>
-<p>Solte a exportação bruta e baixe a versão final: só o cabeçalho de colunas, 5 colunas, mesmas linhas, mesmas outras abas.</p>
+<h1>Tratar planilha de ocorrências</h1>
+<p>Solte a exportação bruta. Sai a planilha final: enxuta, ordenada, com veículo padronizado, tipo de canal e TEMA classificado pela IA, sempre com as mesmas regras.</p>
 </div></header>
 <main class="band"><div class="wrap">
 <label id="drop" tabindex="0" for="arq">
 <strong>Solte as planilhas aqui</strong>
-<span>ou toque para escolher · .xlsx, .xls ou .csv · pode ser várias de uma vez</span>
+<span>ou toque para escolher · .xlsx, .xls ou .csv · pode ser várias</span>
 <input id="arq" type="file" accept=".xlsx,.xls,.csv" multiple hidden>
 </label>
-<label class="opt"><input type="checkbox" id="fonte" checked> Preencher a coluna Serviço com o nome da fonte (O GLOBO, ESTADÃO…) a partir do link</label>
+
+<div class="cfg">
+<label class="chk"><input type="checkbox" id="usarIA" checked> Usar IA para classificar o TEMA e padronizar os veículos</label>
+<label>Entidade monitorada <small>Opcional. Se vazio, usa a "Descrição monitoramento" da exportação (ex.: Instituto Ideia).</small>
+<input type="text" id="monit" placeholder="Ex.: Instituto Ideia" autocomplete="off"></label>
+<div id="chaveBox" hidden>
+<div class="row2">
+<label>Chave da API da Anthropic <small>Fica só neste navegador. Necessária fora do Claude.</small>
+<input type="password" id="chave" placeholder="sk-ant-…" autocomplete="off"></label>
+<label>Modelo <small>Padrão recomendado</small>
+<input type="text" id="modelo" value="claude-sonnet-5-5" autocomplete="off"></label>
+</div>
+<label class="chk"><input type="checkbox" id="lembrar"> Lembrar a chave neste navegador</label>
+</div>
+<small id="modoIA" style="color:var(--muted)"></small>
+</div>
+
 <ul id="lista"></ul>
 <div class="barra" id="barra" hidden>
 <button class="btn" id="todas">Baixar todas</button>
 <button class="btn sec" id="limpar">Limpar lista</button>
 <span id="aviso" role="status"></span>
 </div>
-<div class="regra">
-<b>O que é feito, sempre igual:</b> na aba Ocorrências, apaga tudo acima da linha de cabeçalho (o "Filtro:" e as linhas vazias) e monta a planilha só com estas colunas, nesta ordem:
-<div class="cols"><code>Data publicação</code><code>Nome Completo Publicador</code><code>TEMA</code><code>Link ocorrência</code><code>Serviço</code></div>
-<p style="margin:10px 0 0">A coluna TEMA sai em branco, pronta para ser preenchida. A coluna Observação da exportação é descartada.</p>
-<p style="margin:10px 0 0">Com a opção de fonte ligada, a coluna Serviço é trocada pelo nome do site tirado do link: os sites da lista de exceções ganham o nome bonito (ex.: OGLOBO → O GLOBO); os outros saem em maiúsculas com dois-pontos (ex.: VALOR:). O cabeçalho continua igual.</p>
-<p style="margin:10px 0 0">Nenhuma linha de dados é removida nem reordenada. Tudo roda no seu navegador; o arquivo não é enviado para lugar nenhum.</p>
-</div>
+
+<details open>
+<summary>O que a ferramenta faz, passo a passo</summary>
+<ol>
+<li>Lê a aba <b>Ocorrências</b> e acha o cabeçalho pela coluna "Link ocorrência" (apaga o "Filtro:" e as linhas vazias de cima).</li>
+<li>Monta só estas colunas, nesta ordem:<div class="cols"><code>Data publicação</code><code>Nome Completo Publicador</code><code>TEMA</code><code>Link ocorrência</code><code>Serviço</code></div></li>
+<li><b>Serviço</b> = tipo de canal pelo link: Site, Instagram, X, Facebook, Threads, Mastodon, YouTube, TikTok, LinkedIn (Google News conta como Site).</li>
+<li>Limpa o publicador: acentos codificados, código HTML, "noreply@blogger.com", "Unknown", "admin", "X" e vazios.</li>
+<li>Ordena da data mais antiga para a mais nova.</li>
+<li><b>IA</b>: classifica o TEMA e troca o publicador pelo nome do veículo, em lotes de 80 itens, reaproveitando os temas já criados para manter tudo consistente.</li>
+<li>Garante que o mesmo site ou perfil fique sempre com o mesmo nome.</li>
+<li>Pinta de amarelo o TEMA que a IA deduziu sem ter o texto (para você conferir).</li>
+<li>Mantém as abas Publicadores, Tags e Grupos.</li>
+</ol>
+</details>
+<details>
+<summary>Regras que a IA segue (iguais em toda planilha)</summary>
+<pre id="regras"></pre>
+</details>
 </div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
-// Núcleo: recebe um workbook SheetJS e devolve um novo workbook no formato enxuto.
-const EXCECOES = {
-  "ODIA": "O DIA", "OGLOBO": "O GLOBO", "FOLHA": "FOLHA", "ESTADAO": "ESTADÃO",
-  "BRAZILJOURNAL": "BRAZIL JOURNAL", "OPOVO": "O POVO", "NOTICIASAGRICOLAS": "NOTICIAS AGRICOLAS",
-  "INVISTAJA": "INVISTA JA", "AGENCIAINFRA": "AGENCIA INFRA", "CANALENERGIA": "CANAL ENERGIA",
-  "MONEY TIMES": "MONEY TIMES", "SEUDINHEIRO": "SEU DINHEIRO", "ROACONTECE": "RO ACONTECE",
-  "FINANCENEWS": "FINANCE NEWS", "OCAJU": "O CAJU", "SERGIPEEMDEBATE": "SERGIPE EM DEBATE",
-  "ECONOMIAEMPAUTA": "ECONOMIA EM PAUTA", "MINHAS ECONOMIAS": "MINHAS ECONOMIAS",
-  "DIARIODOCOMERCIO": "DIARIO DO COMERCIO", "ENERGIALIMPA": "ENERGIA LIMPA",
-  "OMATOGROSSENSE": "O MATOGROSSENSE", "PAGINADEPOLICIA": "PAGINA DE POLICIA",
-  "RADIOLITORALFM": "RADIO LITORAL FM", "DESTAQUENOTICIAS": "DESTAQUE NOTICIAS",
-  "TRIBUNALIVREBRASIL": "TRIBUNA LIVRE BRASIL", "PORTALDOHOLANDA": "PORTAL DO HOLANDA"
-};
-// Mesma regra do script preencherFonteNoticias: nome do site a partir do link
-function fonteDoLink(url) {
-  if (!url) return "";
-  const m = String(url).match(/https?:\/\/(?:www\.)?([^./]+)/i);
-  if (!m) return "";
-  const site = m[1].toUpperCase();
-  return EXCECOES[site] || site + ":";
+// ===== Pipeline de tratamento das planilhas de ocorrências =====
+// Etapas fixas (código) + etapas com IA (TEMA e nome do veículo), sempre com as mesmas REGRAS.
+
+const SAIDA = ["Data publicação", "Nome Completo Publicador", "TEMA", "Link ocorrência", "Serviço"];
+const T_VERIFICAR = "A verificar";
+const T_FALSO = "Sem relação (falso positivo)";
+
+// ---------- REGRAS enviadas à IA (as mesmas em toda planilha) ----------
+const REGRAS = `Você classifica ocorrências de um monitoramento de imprensa e redes sociais.
+Siga TODAS as regras abaixo, sempre do mesmo jeito.
+
+## 1. TEMA
+1.1 O tema é o ASSUNTO da matéria/post (o fato, a pesquisa, o evento), não o veículo nem o formato.
+1.2 Nome do tema: curto (2 a 6 palavras), em português, primeira letra maiúscula, sem ponto final.
+    Para um assunto grande com subtemas, use o padrão "Assunto: recorte" (ex.: "Eleições 2026: pesquisas e 2º turno", "Eleições 2026: análise do resultado").
+1.3 Matérias sobre o mesmo assunto, mesmo com título, foco, número ou estado diferente, recebem EXATAMENTE o mesmo tema.
+    Ex.: "41% dos paranaenses priorizam alfabetização" e "Alfabetização é prioridade para 51% dos pernambucanos" → mesmo tema.
+    Republicações da mesma matéria em sites diferentes → mesmo tema.
+1.4 Não crie um tema para um único item se ele cabe razoavelmente num tema existente. Prefira poucos temas (em geral até 15).
+1.5 Se TEMAS JÁ USADOS for informado, reutilize esses nomes exatamente como estão escritos; só crie tema novo se o assunto for realmente outro.
+1.6 Se o item claramente não fala da entidade monitorada (ex.: a palavra aparece em outro sentido, evento sem relação), use "${T_FALSO}".
+1.7 Posts de redes sociais e links sem texto: deduza pelo perfil, pela data e pelas matérias do mesmo dia/perfil. Se deduzir, marque confiavel=false.
+    Se não houver nenhuma pista, use "${T_VERIFICAR}" e confiavel=false.
+1.8 confiavel=true só quando o título, a descrição ou o endereço do link mostram o assunto claramente.
+
+## 2. VEÍCULO (coluna "Nome Completo Publicador")
+2.1 Matérias de sites: use o nome do VEÍCULO que publicou (o site do link), nunca o nome do jornalista.
+    Matéria de agência republicada (Estadão Conteúdo no Terra) → o veículo onde está publicada (Terra).
+2.2 Nunca deixe endereço de site, @, sublinhado, e-mail, "Redação", "admin", "Unknown" ou código HTML.
+2.3 Escreva o nome como o veículo se apresenta: com espaços, acentos e maiúsculas certas.
+    Exemplos: agendadopoder.com.br → Agenda do Poder; folhape.com.br → Folha de Pernambuco; jc.uol.com.br → Jornal do Commercio;
+    cultura.uol.com.br → TV Cultura; oglobo → O Globo; estadao → Estadão; opovo → O Povo; gzhdigital → GZH; bbc.com → BBC News Brasil;
+    blogs (blogspot, wordpress pessoal) → "Blog " + nome (ex.: gilvanmelo.blogspot.com → Blog Gilvan Melo).
+2.4 Redes sociais: perfil de veículo ou instituição → nome do veículo (jovempannews → Jovem Pan News; rodaviva_tvcultura → Roda Viva; exame → Exame).
+    Perfil de pessoa → nome da pessoa escrito direito (robertomangabeira.unger → Roberto Mangabeira Unger; felipevieirajornalista → Felipe Vieira;
+    "RICARDO SOARES" → Ricardo Soares; tire enfeites e símbolos: "♞kavalodetroya♞" → Kavalo de Troya).
+2.5 O mesmo site ou perfil recebe sempre o mesmo nome.
+
+## 3. FORMATO DA RESPOSTA
+Responda SOMENTE com um JSON, sem texto antes ou depois:
+{"itens":[{"id":0,"tema":"…","confiavel":true,"veiculo":"…"}]}
+Um objeto para CADA id recebido, com os ids exatamente como vieram.`;
+
+// ---------- utilidades ----------
+const norm = v => String(v ?? "").trim().toLowerCase();
+const REDES = [["twitter.com","X"],["x.com","X"],["instagram.com","Instagram"],["facebook.com","Facebook"],["fb.watch","Facebook"],
+  ["threads.com","Threads"],["threads.net","Threads"],["mastodon","Mastodon"],["youtube.com","YouTube"],["youtu.be","YouTube"],
+  ["tiktok.com","TikTok"],["linkedin.com","LinkedIn"],["bsky.app","Bluesky"],["kwai","Kwai"],["t.me","Telegram"]];
+function host(link) { const m = String(link || "").match(/^https?:\/\/(?:www\.)?([^\/?#]+)/i); return m ? m[1].toLowerCase() : ""; }
+function servico(link) {               // Regra fixa: tipo de canal pelo link
+  const h = host(link);
+  for (const [k, v] of REDES) if (h === k || h.endsWith("." + k) || h.startsWith(k)) return v;
+  return "Site";                        // inclui Google News e qualquer outro site
 }
-function enxugar(XLSX, wb, opcoes) {
-  const preencherFonte = !opcoes || opcoes.fonte !== false;
-  // Colunas lidas da exportação
-  const MANTER = ["Serviço", "Link ocorrência", "Data publicação", "Nome Completo Publicador"];
-  // Ordem final da planilha (TEMA sai vazia, para preencher depois)
-  const SAIDA = ["Data publicação", "Nome Completo Publicador", "TEMA", "Link ocorrência", "Serviço"];
-  const nomeAba = wb.SheetNames.find(n => n.trim().toLowerCase() === "ocorrências") || wb.SheetNames[0];
-  const ws = wb.Sheets[nomeAba];
-  const linhas = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "", blankrows: true });
-  const norm = v => String(v ?? "").trim().toLowerCase();
-  const iCab = linhas.findIndex(r => r.some(v => norm(v) === "link ocorrência") && r.some(v => norm(v) === "serviço"));
-  if (iCab < 0) throw new Error("Não achei a linha de cabeçalho (Serviço / Link ocorrência) na aba " + nomeAba);
+function limpaPublicador(n) {           // Regra fixa: tira lixo técnico do nome
+  if (n == null) return "";
+  n = String(n);
+  if (n.includes("\\u")) { try { n = JSON.parse('"' + n.replace(/"/g, '\\"') + '"'); } catch (e) {} }
+  n = n.replace(/NEGц⌠CIOS/g, "NEGÓCIOS");
+  const span = n.match(/inline-author-name">([^<]+)</); if (span) n = span[1].split(" - ")[0];
+  n = n.replace(/<[^>]*>/g, " ");
+  const blog = n.match(/^noreply@blogger\.com \((.*)\)$/); if (blog) n = blog[1];
+  n = n.replace(/\s+/g, " ").trim();
+  if (/^(unknown|admin|x|redação|da redação|opinião|fique sempre informado\.?)$/i.test(n) || /^2i9 NEG/i.test(n) || /^@?pod$/i.test(n)) return "";
+  return n;
+}
+function parseData(v) {                 // aceita "dd/mm/aa hh:mm:ss", Date ou número do Excel
+  if (v instanceof Date) return v.getTime();
+  if (typeof v === "number") return Math.round((v - 25569) * 86400000);
+  const m = String(v || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\D+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (!m) return Number.POSITIVE_INFINITY;
+  let a = +m[3]; if (a < 100) a += 2000;
+  return Date.UTC(a, +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+}
+function chaveFonte(link, pub) {        // mesma fonte → mesmo nome
+  const h = host(link), s = servico(link);
+  if (s === "Site" && !h.includes("news.google")) return "site:" + h;
+  return s + ":" + norm(pub);
+}
+
+// ---------- etapa 1: ler e enxugar ----------
+function lerOcorrencias(XLSX, wb) {
+  const nomeAba = wb.SheetNames.find(n => norm(n) === "ocorrências") || wb.SheetNames[0];
+  const linhas = XLSX.utils.sheet_to_json(wb.Sheets[nomeAba], { header: 1, raw: false, defval: "", blankrows: false });
+  const iCab = linhas.findIndex(r => r.some(v => norm(v) === "link ocorrência"));
+  if (iCab < 0) throw new Error('Não achei o cabeçalho com "Link ocorrência" na aba ' + nomeAba);
   const cab = linhas[iCab].map(norm);
-  const idx = MANTER.map(n => cab.indexOf(n.toLowerCase()));
-  const faltando = MANTER.filter((n, k) => idx[k] < 0);
-  if (faltando.length) throw new Error("Colunas não encontradas: " + faltando.join(", "));
-  const dados = linhas.slice(iCab + 1)
-    .filter(r => r.some(v => v !== "" && v != null))
-    .map(r => {
-      const [servico, link, data, publicador] = idx.map(i => r[i] ?? "");
-      return [data, publicador, "", link, preencherFonte ? fonteDoLink(link) : servico];
-    });
-  const novo = XLSX.utils.book_new();
-  for (const n of wb.SheetNames) {
-    if (n === nomeAba) {
-      const s = XLSX.utils.aoa_to_sheet([SAIDA, ...dados]);
-      s['!cols'] = [{wch:18},{wch:30},{wch:28},{wch:60},{wch:22}];
-      XLSX.utils.book_append_sheet(novo, s, n);
-    } else {
-      XLSX.utils.book_append_sheet(novo, wb.Sheets[n], n);
+  const col = nome => cab.indexOf(nome);
+  const c = { link: col("link ocorrência"), data: col("data publicação"), pub: col("nome completo publicador"),
+    pub2: col("nome publicador"), titulo: col("título"), desc: col("descrição"), monit: col("descrição monitoramento"), tema: col("tema") };
+  if (c.data < 0) throw new Error('Coluna "Data publicação" não encontrada');
+  const pega = (r, i) => (i >= 0 ? r[i] ?? "" : "");
+  const itens = linhas.slice(iCab + 1).filter(r => String(pega(r, c.link)).trim()).map(r => ({
+    link: String(pega(r, c.link)).trim(), data: pega(r, c.data),
+    pubOriginal: pega(r, c.pub) || pega(r, c.pub2), pub2: pega(r, c.pub2),
+    titulo: String(pega(r, c.titulo)).slice(0, 200), desc: String(pega(r, c.desc)).replace(/\s+/g, " ").slice(0, 280),
+    temaOriginal: pega(r, c.tema),
+  }));
+  const monitorado = c.monit >= 0 ? String(linhas[iCab + 1]?.[c.monit] || "").trim() : "";
+  return { nomeAba, itens, monitorado };
+}
+
+// ---------- etapa 2: regras fixas ----------
+function aplicarRegrasFixas(itens) {
+  for (const it of itens) {
+    it.servico = servico(it.link);
+    it.publicador = limpaPublicador(it.pubOriginal) || limpaPublicador(it.pub2) || host(it.link);
+    it.tema = it.temaOriginal || "";
+    it.confiavel = true;
+    it.t = parseData(it.data);
+  }
+  itens.sort((a, b) => a.t - b.t);      // do mais antigo para o mais novo (estável)
+  itens.forEach((it, i) => it.id = i);
+  return itens;
+}
+
+// ---------- etapa 3: IA ----------
+function montarPrompt(lote, monitorado, temasUsados) {
+  const linhas = lote.map(it => JSON.stringify({ id: it.id, data: String(it.data).slice(0, 8), canal: it.servico,
+    publicador: it.publicador || it.pubOriginal, site: it.servico === "Site" ? host(it.link) : undefined,
+    link: it.link.length > 160 ? it.link.slice(0, 160) : it.link, titulo: it.titulo || undefined, descricao: it.desc || undefined }));
+  return REGRAS +
+    `\n\n## ENTIDADE MONITORADA\n${monitorado || "(não informada — deduza pelo conjunto)"}` +
+    `\n\n## TEMAS JÁ USADOS\n${temasUsados.length ? temasUsados.map(t => "- " + t).join("\n") : "(nenhum ainda)"}` +
+    `\n\n## ITENS (${lote.length})\n` + linhas.join("\n");
+}
+function extrairJSON(txt) {
+  if (typeof txt !== "string") return txt;
+  const f = txt.match(/```(?:json)?\s*([\s\S]*?)```/); if (f) txt = f[1];
+  const a = txt.indexOf("{"), b = txt.lastIndexOf("}");
+  return JSON.parse(txt.slice(a, b + 1));
+}
+async function classificarComIA(itens, monitorado, perguntar, progresso, TAM = 80) {
+  const temas = [];
+  for (let i = 0; i < itens.length; i += TAM) {
+    const lote = itens.slice(i, i + TAM);
+    progresso && progresso(`IA: itens ${i + 1}–${i + lote.length} de ${itens.length}`);
+    const resp = extrairJSON(await perguntar(montarPrompt(lote, monitorado, temas)));
+    const porId = new Map((resp.itens || []).map(o => [Number(o.id), o]));
+    for (const it of lote) {
+      const o = porId.get(it.id);
+      if (!o) { it.tema = it.tema || T_VERIFICAR; it.confiavel = false; continue; }
+      it.tema = String(o.tema || T_VERIFICAR).trim();
+      it.confiavel = o.confiavel !== false && it.tema !== T_VERIFICAR;
+      if (o.veiculo && String(o.veiculo).trim()) it.publicador = String(o.veiculo).trim();
+      if (!temas.includes(it.tema)) temas.push(it.tema);
     }
   }
-  return { wb: novo, linhas: dados.length, removidasTopo: iCab, colunasOriginais: linhas[iCab].filter(v => v !== "").length };
-}
-{
-const lista=document.getElementById('lista'),barra=document.getElementById('barra'),aviso=document.getElementById('aviso'),drop=document.getElementById('drop'),inp=document.getElementById('arq');
-const prontos=[];let dl=null;
-if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{dl=d;});}
-function nomeSaida(n){return 'Cópia de '+n.replace(/\.(xlsx|xls|csv)$/i,'')+'.xlsx';}
-async function salvar(p,btn){
-  if(!dl&&!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(p.blob);a.download=p.saida;document.body.append(a);a.click();a.remove();if(btn)btn.textContent='Baixado ✓';return true;}
-  if(!dl){aviso.textContent='Download indisponível nesta visualização. Abra a página no navegador do computador.';return false;}
-  try{await dl.save({filename:p.saida,data:p.blob});if(btn){btn.textContent='Baixado ✓';}return true;}
-  catch(e){const c=e&&e.code;aviso.textContent=c==='declined'?'Download cancelado.':c==='host_unavailable'?'Este app não salva arquivos. Abra a página no navegador.':'Não foi possível baixar ('+(c||'erro')+').';return false;}
-}
-function linha(nome){const li=document.createElement('li');const s=document.createElement('span');s.className='nome';s.textContent=nome;const i=document.createElement('span');i.className='info';i.textContent='Processando…';li.append(s,i);lista.append(li);return {li,i};}
-async function processar(files){
-  for(const f of files){
-    const {li,i}=linha(f.name);
-    try{
-      const buf=await f.arrayBuffer();
-      const wb=XLSX.read(buf,{type:'array',cellDates:false,raw:false});
-      const r=enxugar(XLSX,wb,{fonte:document.getElementById('fonte').checked});
-      const out=XLSX.write(r.wb,{bookType:'xlsx',type:'array'});
-      const p={saida:nomeSaida(f.name),blob:new Blob([out])};prontos.push(p);
-      i.textContent=r.linhas+' linhas · '+r.colunasOriginais+' → 5 colunas · sai como "'+p.saida+'"';
-      const b=document.createElement('button');b.className='btn';b.textContent='Baixar';b.addEventListener('click',()=>salvar(p,b));li.insertBefore(b,i);
-    }catch(e){i.textContent='Erro: '+(e.message||e);i.classList.add('erro');}
+  // consistência: a mesma fonte fica com o nome mais usado
+  const grupos = new Map();
+  for (const it of itens) { const k = chaveFonte(it.link, it.pubOriginal); (grupos.get(k) || grupos.set(k, []).get(k)).push(it); }
+  for (const g of grupos.values()) {
+    const cont = {}; g.forEach(it => cont[it.publicador] = (cont[it.publicador] || 0) + 1);
+    const top = Object.entries(cont).sort((a, b) => b[1] - a[1])[0][0];
+    g.forEach(it => it.publicador = top);
   }
-  barra.hidden=lista.children.length===0;
+  return temas;
 }
-inp.addEventListener('change',()=>{processar([...inp.files]);inp.value='';});
+
+// ---------- etapa 4: gravar ----------
+async function gravar(ExcelJS, XLSX, wbOrig, nomeAba, itens) {
+  const out = new ExcelJS.Workbook();
+  for (const n of wbOrig.SheetNames) {
+    const ws = out.addWorksheet(n);
+    if (n === nomeAba) {
+      ws.columns = [{ width: 18 }, { width: 32 }, { width: 36 }, { width: 60 }, { width: 14 }];
+      const h = ws.addRow(SAIDA);
+      h.eachCell(c => { c.font = { bold: true }; c.alignment = { horizontal: "center" }; });
+      for (const it of itens) {
+        const r = ws.addRow([it.data, it.publicador, it.tema, it.link, it.servico]);
+        if (!it.confiavel) r.getCell(3).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF2CC" } };
+      }
+      ws.views = [{ state: "frozen", ySplit: 1 }];
+      ws.autoFilter = { from: "A1", to: "E1" };
+    } else {
+      XLSX.utils.sheet_to_json(wbOrig.Sheets[n], { header: 1, raw: true, defval: null }).forEach(r => ws.addRow(r));
+    }
+  }
+  return out.xlsx.writeBuffer();
+}
+
+async function processar({ XLSX, ExcelJS, buffer, perguntar, monitorado, progresso }) {
+  const wb = XLSX.read(buffer, { type: "array" });
+  progresso && progresso("Lendo e enxugando");
+  const lido = lerOcorrencias(XLSX, wb);
+  const itens = aplicarRegrasFixas(lido.itens);
+  let temas = [];
+  if (perguntar) temas = await classificarComIA(itens, monitorado || lido.monitorado, perguntar, progresso);
+  progresso && progresso("Gerando planilha");
+  const buf = await gravar(ExcelJS, XLSX, wb, lido.nomeAba, itens);
+  return { buf, itens, temas, verificar: itens.filter(i => !i.confiavel).length };
+}
+
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const lista=$('lista'),barra=$('barra'),aviso=$('aviso'),drop=$('drop'),inp=$('arq');
+$('regras').textContent=REGRAS;
+const prontos=[];let dl=null,sample=null,dentroClaude=!!(window.claude&&window.claude.use);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+if(ls.get('chave')){$('chave').value=ls.get('chave');$('lembrar').checked=true;}
+if(ls.get('modelo'))$('modelo').value=ls.get('modelo');
+function modo(){
+  if(sample){$('chaveBox').hidden=true;$('modoIA').textContent='IA pelo Claude: usa a sua conta, sem chave. Na primeira vez o Claude pede permissão.';}
+  else{$('chaveBox').hidden=false;$('modoIA').textContent='IA pela API da Anthropic (chave abaixo). Sem chave, desmarque a IA: o resto é feito do mesmo jeito e o TEMA sai em branco.';}
+}
+modo();
+if(dentroClaude){
+  window.claude.use('downloads').then(d=>{dl=d;}).catch(()=>{});
+  window.claude.use('sample').then(s=>{sample=s;modo();}).catch(()=>{});
+}
+async function perguntarAPI(prompt){
+  const chave=$('chave').value.trim(),modelo=$('modelo').value.trim()||'claude-sonnet-5-5';
+  if(!chave)throw new Error('Informe a chave da API ou desmarque a IA.');
+  ls.set('chave',$('lembrar').checked?chave:null);ls.set('modelo',modelo);
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':chave,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:modelo,max_tokens:16000,temperature:0,messages:[{role:'user',content:prompt}]})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error('API: '+(j.error&&j.error.message||r.status));
+  return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+}
+async function perguntarClaude(prompt){
+  try{const {text}=await sample(prompt,{modelTier:'default'});return text;}
+  catch(e){const m={not_granted:'Permissão para usar o Claude negada.',rate_limited:'Limite de uso do Claude atingido. Tente mais tarde.',sampling_disabled:'Claude indisponível nesta conta.'};throw new Error(m[e.code]||('Claude: '+(e.code||e)));}
+}
+function nomeSaida(n){return 'Tratada - '+n.replace(/\.(xlsx|xls|csv)$/i,'')+'.xlsx';}
+async function salvar(p,btn){
+  if(!dl&&!dentroClaude){const a=document.createElement('a');a.href=URL.createObjectURL(p.blob);a.download=p.saida;document.body.append(a);a.click();a.remove();if(btn)btn.textContent='Baixado ✓';return true;}
+  if(!dl){aviso.textContent='Download indisponível aqui. Abra a página no navegador do computador.';return false;}
+  try{await dl.save({filename:p.saida,data:p.blob});if(btn)btn.textContent='Baixado ✓';return true;}
+  catch(e){aviso.textContent=e.code==='declined'?'Download cancelado.':e.code==='host_unavailable'?'Este app não salva arquivos. Abra no navegador.':'Não foi possível baixar ('+(e.code||'erro')+').';return false;}
+}
+let fila=Promise.resolve();
+function adicionar(files){for(const f of files){fila=fila.then(()=>um(f));}}
+async function um(f){
+  const li=document.createElement('li'),s=document.createElement('span'),i=document.createElement('span');
+  s.className='nome';s.textContent=f.name;i.className='info';i.textContent='Na fila…';li.append(s,i);lista.append(li);barra.hidden=false;
+  try{
+    const usar=$('usarIA').checked;
+    const perguntar=usar?(sample?perguntarClaude:perguntarAPI):null;
+    const r=await processar({XLSX,ExcelJS,buffer:new Uint8Array(await f.arrayBuffer()),perguntar,monitorado:$('monit').value.trim(),progresso:m=>{i.textContent=m+'…';}});
+    const p={saida:nomeSaida(f.name),blob:new Blob([r.buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})};prontos.push(p);
+    i.textContent=r.itens.length+' linhas'+(usar?' · '+r.temas.length+' temas · '+r.verificar+' em amarelo para conferir':' · sem IA (TEMA em branco)')+' · "'+p.saida+'"';
+    const b=document.createElement('button');b.className='btn';b.textContent='Baixar';b.addEventListener('click',()=>salvar(p,b));li.insertBefore(b,i);
+  }catch(e){i.textContent='Erro: '+(e.message||e);i.classList.add('erro');}
+}
+inp.addEventListener('change',()=>{adicionar([...inp.files]);inp.value='';});
 drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click();}});
 ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over');}));
 ['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over');}));
-drop.addEventListener('drop',e=>processar([...e.dataTransfer.files]));
-document.getElementById('todas').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;let n=0;for(const p of prontos){if(await salvar(p))n++;else break;}b.disabled=false;if(n)aviso.textContent=n+' de '+prontos.length+' baixadas.';});
-document.getElementById('limpar').addEventListener('click',()=>{lista.innerHTML='';prontos.length=0;barra.hidden=true;aviso.textContent='';});
+drop.addEventListener('drop',e=>adicionar([...e.dataTransfer.files]));
+$('todas').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;let n=0;for(const p of prontos){if(await salvar(p))n++;else break;}b.disabled=false;if(n)aviso.textContent=n+' de '+prontos.length+' baixadas.';});
+$('limpar').addEventListener('click',()=>{lista.innerHTML='';prontos.length=0;barra.hidden=true;aviso.textContent='';});
 }
 </script>
 </body>
