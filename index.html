@@ -56,7 +56,7 @@ h1{font:700 clamp(30px,5vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 
 <span>ou toque para escolher · .xlsx, .xls ou .csv · pode ser várias de uma vez</span>
 <input id="arq" type="file" accept=".xlsx,.xls,.csv" multiple hidden>
 </label>
-<label class="opt"><input type="checkbox" id="fonte" checked> Preencher a coluna A com o nome da fonte (O GLOBO, ESTADÃO…) a partir do link</label>
+<label class="opt"><input type="checkbox" id="fonte" checked> Preencher a coluna Serviço com o nome da fonte (O GLOBO, ESTADÃO…) a partir do link</label>
 <ul id="lista"></ul>
 <div class="barra" id="barra" hidden>
 <button class="btn" id="todas">Baixar todas</button>
@@ -64,10 +64,11 @@ h1{font:700 clamp(30px,5vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 
 <span id="aviso" role="status"></span>
 </div>
 <div class="regra">
-<b>O que é feito, sempre igual:</b> na aba Ocorrências, apaga tudo acima da linha de cabeçalho (o "Filtro:" e as linhas vazias) e mantém só estas colunas, nesta ordem:
-<div class="cols"><code>Serviço</code><code>Link ocorrência</code><code>Data publicação</code><code>Nome Completo Publicador</code><code>Observação</code></div>
-<p style="margin:10px 0 0">Com a opção de fonte ligada, a coluna A (Serviço) é trocada pelo nome do site tirado do link: os sites da lista de exceções ganham o nome bonito (ex.: OGLOBO → O GLOBO); os outros saem em maiúsculas com dois-pontos (ex.: VALOR:). O cabeçalho continua igual.</p>
-<p style="margin:10px 0 0">Nenhuma linha de dados é removida, reordenada ou alterada. Tudo roda no seu navegador; o arquivo não é enviado para lugar nenhum.</p>
+<b>O que é feito, sempre igual:</b> na aba Ocorrências, apaga tudo acima da linha de cabeçalho (o "Filtro:" e as linhas vazias) e monta a planilha só com estas colunas, nesta ordem:
+<div class="cols"><code>Data publicação</code><code>Nome Completo Publicador</code><code>TEMA</code><code>Link ocorrência</code><code>Serviço</code></div>
+<p style="margin:10px 0 0">A coluna TEMA sai em branco, pronta para ser preenchida. A coluna Observação da exportação é descartada.</p>
+<p style="margin:10px 0 0">Com a opção de fonte ligada, a coluna Serviço é trocada pelo nome do site tirado do link: os sites da lista de exceções ganham o nome bonito (ex.: OGLOBO → O GLOBO); os outros saem em maiúsculas com dois-pontos (ex.: VALOR:). O cabeçalho continua igual.</p>
+<p style="margin:10px 0 0">Nenhuma linha de dados é removida nem reordenada. Tudo roda no seu navegador; o arquivo não é enviado para lugar nenhum.</p>
 </div>
 </div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -95,7 +96,10 @@ function fonteDoLink(url) {
 }
 function enxugar(XLSX, wb, opcoes) {
   const preencherFonte = !opcoes || opcoes.fonte !== false;
-  const MANTER = ["Serviço", "Link ocorrência", "Data publicação", "Nome Completo Publicador", "Observação"];
+  // Colunas lidas da exportação
+  const MANTER = ["Serviço", "Link ocorrência", "Data publicação", "Nome Completo Publicador"];
+  // Ordem final da planilha (TEMA sai vazia, para preencher depois)
+  const SAIDA = ["Data publicação", "Nome Completo Publicador", "TEMA", "Link ocorrência", "Serviço"];
   const nomeAba = wb.SheetNames.find(n => n.trim().toLowerCase() === "ocorrências") || wb.SheetNames[0];
   const ws = wb.Sheets[nomeAba];
   const linhas = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "", blankrows: true });
@@ -108,12 +112,15 @@ function enxugar(XLSX, wb, opcoes) {
   if (faltando.length) throw new Error("Colunas não encontradas: " + faltando.join(", "));
   const dados = linhas.slice(iCab + 1)
     .filter(r => r.some(v => v !== "" && v != null))
-    .map(r => idx.map(i => r[i] ?? ""));
-  if (preencherFonte) for (const r of dados) r[0] = fonteDoLink(r[1]);
+    .map(r => {
+      const [servico, link, data, publicador] = idx.map(i => r[i] ?? "");
+      return [data, publicador, "", link, preencherFonte ? fonteDoLink(link) : servico];
+    });
   const novo = XLSX.utils.book_new();
   for (const n of wb.SheetNames) {
     if (n === nomeAba) {
-      const s = XLSX.utils.aoa_to_sheet([MANTER, ...dados]);
+      const s = XLSX.utils.aoa_to_sheet([SAIDA, ...dados]);
+      s['!cols'] = [{wch:18},{wch:30},{wch:28},{wch:60},{wch:22}];
       XLSX.utils.book_append_sheet(novo, s, n);
     } else {
       XLSX.utils.book_append_sheet(novo, wb.Sheets[n], n);

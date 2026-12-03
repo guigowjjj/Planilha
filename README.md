@@ -7,16 +7,17 @@ Página HTML que transforma a exportação bruta de ocorrências no formato fina
 Na aba **Ocorrências**:
 
 1. Apaga tudo acima da linha de cabeçalho (a linha "Filtro: …" e as linhas vazias).
-2. Mantém só estas 5 colunas, nesta ordem:
-   - Serviço
-   - Link ocorrência
+2. Monta a planilha só com estas 5 colunas, nesta ordem:
    - Data publicação
    - Nome Completo Publicador
-   - Observação
+   - TEMA (sai em branco, para preencher depois)
+   - Link ocorrência
+   - Serviço
+   
+   A coluna Observação da exportação é descartada.
+3. (Opção ligada por padrão) Troca o Serviço pelo nome da fonte tirado do link, com a mesma regra do script `preencherFonteNoticias`: sites da lista de exceções ganham o nome formatado (ex.: `OGLOBO` → `O GLOBO`, `ESTADAO` → `ESTADÃO`); os demais saem em maiúsculas com dois-pontos (ex.: `VALOR:`). Para acrescentar exceções, edite o objeto `EXCECOES` no `index.html`.
 
-3. (Opção ligada por padrão) Troca a coluna A pelo nome da fonte tirado do link da coluna B, com a mesma regra do script `preencherFonteNoticias`: sites da lista de exceções ganham o nome formatado (ex.: `OGLOBO` → `O GLOBO`, `ESTADAO` → `ESTADÃO`); os demais saem em maiúsculas com dois-pontos (ex.: `VALOR:`). O cabeçalho fica igual. Para acrescentar exceções, edite o objeto `EXCECOES` no `index.html`.
-
-As colunas são encontradas pelo nome, então funciona mesmo se a exportação mudar a ordem delas. Nenhuma linha de dados é removida, reordenada ou alterada. As abas Publicadores, Tags e Grupos ficam como estão.
+As colunas são encontradas pelo nome, então funciona mesmo se a exportação mudar a ordem delas. Nenhuma linha de dados é removida nem reordenada. As abas Publicadores, Tags e Grupos ficam como estão.
 
 O arquivo de saída sai como `Cópia de <nome original>.xlsx`.
 
