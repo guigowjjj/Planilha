@@ -44,7 +44,7 @@ A chave da API **nunca** deve ir dentro do `index.html`: qualquer pessoa com o a
 
 Pronto: mande o link e o código de acesso para quem for usar.
 
-O uso da API é cobrado na conta da chave (por volta de alguns centavos de dólar por planilha de 250 linhas). Para trocar o código ou a chave, mude a variável no Cloudflare; a página não precisa mudar.
+O uso da API é cobrado na conta da chave (uma planilha de ~250 linhas manda por volta de 80 mil tokens; o custo depende do modelo e da tabela de preços da Anthropic). Para trocar o código ou a chave, mude a variável no Cloudflare; a página não precisa mudar.
 
 ## Privacidade
 
