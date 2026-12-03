@@ -1,1 +1,29 @@
-# Planilha
+# Planilha — enxugar exportação de ocorrências
+
+Página HTML que transforma a exportação bruta de ocorrências no formato final enxuto. Não usa IA nem servidor: tudo roda no navegador e a planilha não sai do computador.
+
+## O que ela faz
+
+Na aba **Ocorrências**:
+
+1. Apaga tudo acima da linha de cabeçalho (a linha "Filtro: …" e as linhas vazias).
+2. Mantém só estas 5 colunas, nesta ordem:
+   - Serviço
+   - Link ocorrência
+   - Data publicação
+   - Nome Completo Publicador
+   - Observação
+
+As colunas são encontradas pelo nome, então funciona mesmo se a exportação mudar a ordem delas. Nenhuma linha de dados é removida, reordenada ou alterada. As abas Publicadores, Tags e Grupos ficam como estão.
+
+O arquivo de saída sai como `Cópia de <nome original>.xlsx`.
+
+## Como usar
+
+1. Baixe o `index.html` e abra no navegador (Chrome, Edge, Safari…).
+2. Arraste uma ou várias planilhas (.xlsx, .xls ou .csv) para a área indicada.
+3. Clique em **Baixar** em cada uma, ou em **Baixar todas**.
+
+É preciso internet ao abrir a página, para carregar a biblioteca [SheetJS](https://sheetjs.com/) que lê arquivos Excel.
+
+Se o GitHub Pages estiver ativado, dá para usar direto pelo link do site, sem baixar nada.

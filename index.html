@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enxugar planilha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de trabalho, direta, sem enfeite
+   IDEA: um balcão de protocolo — entra a exportação bruta, sai a versão carimbada
+   PICTURE: a própria área de soltar arquivos e a lista de resultados
+   COLOUR and TYPE: verde profundo + branco + coral para erro; Inter Tight + Inter
+   LAYOUT: título curto, área de upload grande, lista de arquivos prontos abaixo */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1513);--ink:light-dark(#13201d,#e8efe9);--muted:light-dark(#5b6b66,#9fb0aa);--deep:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--line:light-dark(#dbe3df,#24332f);--card:light-dark(#f4f8f5,#13201d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--deep);color:#fff;padding:clamp(28px,4vw,56px) max(5vw,16px) clamp(24px,3vw,40px)}
+.wrap{max-width:860px;margin:0 auto}
+h1{font:700 clamp(30px,5vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 10px;text-wrap:balance}
+.top p{margin:0;color:var(--lime);max-width:62ch}
+.band{padding:clamp(24px,3vw,44px) max(5vw,16px)}
+#drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:220px;border:2px dashed var(--deep);border-radius:16px;background:var(--card);text-align:center;padding:28px;cursor:pointer;transition:background .15s}
+:root[data-theme=dark] #drop,#drop{border-color:light-dark(#00463c,#5fae9c)}
+#drop.over{background:light-dark(#e6f5c8,#1d3a33)}
+#drop strong{font:600 20px/1.2 "Inter Tight",Inter,sans-serif}
+#drop span{color:var(--muted);font-size:15px}
+.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--deep);color:#fff;cursor:pointer}
+.btn.sec{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:focus-visible,#drop:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:default}
+#lista{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
+#lista li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 16px;border:1px solid var(--line);border-radius:12px}
+.nome{font-weight:600;flex:1 1 240px;overflow-wrap:anywhere}
+.info{color:var(--muted);font-size:14px;flex-basis:100%;order:3}
+.erro{color:var(--coral)}
+.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+#aviso{color:var(--muted);font-size:14px}
+.regra{margin-top:28px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:15px}
+.regra b{color:var(--ink)}
+.cols{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cols code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font:500 14px Inter,sans-serif;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){#drop{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<h1>Enxugar planilha de ocorrências</h1>
+<p>Solte a exportação bruta e baixe a versão final: só o cabeçalho de colunas, 5 colunas, mesmas linhas, mesmas outras abas.</p>
+</div></header>
+<main class="band"><div class="wrap">
+<label id="drop" tabindex="0" for="arq">
+<strong>Solte as planilhas aqui</strong>
+<span>ou toque para escolher · .xlsx, .xls ou .csv · pode ser várias de uma vez</span>
+<input id="arq" type="file" accept=".xlsx,.xls,.csv" multiple hidden>
+</label>
+<ul id="lista"></ul>
+<div class="barra" id="barra" hidden>
+<button class="btn" id="todas">Baixar todas</button>
+<button class="btn sec" id="limpar">Limpar lista</button>
+<span id="aviso" role="status"></span>
+</div>
+<div class="regra">
+<b>O que é feito, sempre igual:</b> na aba Ocorrências, apaga tudo acima da linha de cabeçalho (o "Filtro:" e as linhas vazias) e mantém só estas colunas, nesta ordem:
+<div class="cols"><code>Serviço</code><code>Link ocorrência</code><code>Data publicação</code><code>Nome Completo Publicador</code><code>Observação</code></div>
+<p style="margin:10px 0 0">Nenhuma linha de dados é removida, reordenada ou alterada. Tudo roda no seu navegador; o arquivo não é enviado para lugar nenhum.</p>
+</div>
+</div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// Núcleo: recebe um workbook SheetJS e devolve um novo workbook no formato enxuto.
+function enxugar(XLSX, wb) {
+  const MANTER = ["Serviço", "Link ocorrência", "Data publicação", "Nome Completo Publicador", "Observação"];
+  const nomeAba = wb.SheetNames.find(n => n.trim().toLowerCase() === "ocorrências") || wb.SheetNames[0];
+  const ws = wb.Sheets[nomeAba];
+  const linhas = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "", blankrows: true });
+  const norm = v => String(v ?? "").trim().toLowerCase();
+  const iCab = linhas.findIndex(r => r.some(v => norm(v) === "link ocorrência") && r.some(v => norm(v) === "serviço"));
+  if (iCab < 0) throw new Error("Não achei a linha de cabeçalho (Serviço / Link ocorrência) na aba " + nomeAba);
+  const cab = linhas[iCab].map(norm);
+  const idx = MANTER.map(n => cab.indexOf(n.toLowerCase()));
+  const faltando = MANTER.filter((n, k) => idx[k] < 0);
+  if (faltando.length) throw new Error("Colunas não encontradas: " + faltando.join(", "));
+  const dados = linhas.slice(iCab + 1)
+    .filter(r => r.some(v => v !== "" && v != null))
+    .map(r => idx.map(i => r[i] ?? ""));
+  const novo = XLSX.utils.book_new();
+  for (const n of wb.SheetNames) {
+    if (n === nomeAba) {
+      const s = XLSX.utils.aoa_to_sheet([MANTER, ...dados]);
+      XLSX.utils.book_append_sheet(novo, s, n);
+    } else {
+      XLSX.utils.book_append_sheet(novo, wb.Sheets[n], n);
+    }
+  }
+  return { wb: novo, linhas: dados.length, removidasTopo: iCab, colunasOriginais: linhas[iCab].filter(v => v !== "").length };
+}
+{
+const lista=document.getElementById('lista'),barra=document.getElementById('barra'),aviso=document.getElementById('aviso'),drop=document.getElementById('drop'),inp=document.getElementById('arq');
+const prontos=[];let dl=null;
+if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{dl=d;});}
+function nomeSaida(n){return 'Cópia de '+n.replace(/\.(xlsx|xls|csv)$/i,'')+'.xlsx';}
+async function salvar(p,btn){
+  if(!dl&&!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(p.blob);a.download=p.saida;document.body.append(a);a.click();a.remove();if(btn)btn.textContent='Baixado ✓';return true;}
+  if(!dl){aviso.textContent='Download indisponível nesta visualização. Abra a página no navegador do computador.';return false;}
+  try{await dl.save({filename:p.saida,data:p.blob});if(btn){btn.textContent='Baixado ✓';}return true;}
+  catch(e){const c=e&&e.code;aviso.textContent=c==='declined'?'Download cancelado.':c==='host_unavailable'?'Este app não salva arquivos. Abra a página no navegador.':'Não foi possível baixar ('+(c||'erro')+').';return false;}
+}
+function linha(nome){const li=document.createElement('li');const s=document.createElement('span');s.className='nome';s.textContent=nome;const i=document.createElement('span');i.className='info';i.textContent='Processando…';li.append(s,i);lista.append(li);return {li,i};}
+async function processar(files){
+  for(const f of files){
+    const {li,i}=linha(f.name);
+    try{
+      const buf=await f.arrayBuffer();
+      const wb=XLSX.read(buf,{type:'array',cellDates:false,raw:false});
+      const r=enxugar(XLSX,wb);
+      const out=XLSX.write(r.wb,{bookType:'xlsx',type:'array'});
+      const p={saida:nomeSaida(f.name),blob:new Blob([out])};prontos.push(p);
+      i.textContent=r.linhas+' linhas · '+r.colunasOriginais+' → 5 colunas · sai como "'+p.saida+'"';
+      const b=document.createElement('button');b.className='btn';b.textContent='Baixar';b.addEventListener('click',()=>salvar(p,b));li.insertBefore(b,i);
+    }catch(e){i.textContent='Erro: '+(e.message||e);i.classList.add('erro');}
+  }
+  barra.hidden=lista.children.length===0;
+}
+inp.addEventListener('change',()=>{processar([...inp.files]);inp.value='';});
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click();}});
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>processar([...e.dataTransfer.files]));
+document.getElementById('todas').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;let n=0;for(const p of prontos){if(await salvar(p))n++;else break;}b.disabled=false;if(n)aviso.textContent=n+' de '+prontos.length+' baixadas.';});
+document.getElementById('limpar').addEventListener('click',()=>{lista.innerHTML='';prontos.length=0;barra.hidden=true;aviso.textContent='';});
+}
+</script>
+</body>
+</html>
