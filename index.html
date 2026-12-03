@@ -69,6 +69,8 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 <label class="chk"><input type="checkbox" id="usarIA" checked> Usar IA para classificar o TEMA e padronizar os veículos</label>
 <label>Entidade monitorada <small>Opcional. Se vazio, usa a "Descrição monitoramento" da exportação (ex.: Instituto Ideia).</small>
 <input type="text" id="monit" placeholder="Ex.: Instituto Ideia" autocomplete="off"></label>
+<label id="codigoBox" hidden>Código de acesso da equipe <small>Peça para quem administra a ferramenta.</small>
+<input type="password" id="codigo" autocomplete="off"></label>
 <div id="chaveBox" hidden>
 <div class="row2">
 <label>Chave da API da Anthropic <small>Fica só neste navegador. Necessária fora do Claude.</small>
@@ -305,6 +307,12 @@ async function processar({ XLSX, ExcelJS, buffer, perguntar, monitorado, progres
 
 </script>
 <script>
+// ===== CONFIGURAÇÃO =====
+// Endereço do servidor da equipe (Cloudflare Worker em servidor/worker.js).
+// Com ele preenchido, ninguém precisa de chave: só do código de acesso.
+const SERVIDOR = "";
+</script>
+<script>
 {
 const $=id=>document.getElementById(id);
 const lista=$('lista'),barra=$('barra'),aviso=$('aviso'),drop=$('drop'),inp=$('arq');
@@ -313,8 +321,11 @@ const prontos=[];let dl=null,sample=null,dentroClaude=!!(window.claude&&window.c
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 if(ls.get('chave')){$('chave').value=ls.get('chave');$('lembrar').checked=true;}
 if(ls.get('modelo'))$('modelo').value=ls.get('modelo');
+if(ls.get('codigo'))$('codigo').value=ls.get('codigo');
 function modo(){
+  $('codigoBox').hidden=true;
   if(sample){$('chaveBox').hidden=true;$('modoIA').textContent='IA pelo Claude: usa a sua conta, sem chave. Na primeira vez o Claude pede permissão.';}
+  else if(SERVIDOR){$('chaveBox').hidden=true;$('codigoBox').hidden=false;$('modoIA').textContent='IA pelo servidor da equipe: não precisa de chave da API.';}
   else{$('chaveBox').hidden=false;$('modoIA').textContent='IA pela API da Anthropic (chave abaixo). Sem chave, desmarque a IA: o resto é feito do mesmo jeito e o TEMA sai em branco.';}
 }
 modo();
@@ -331,6 +342,14 @@ async function perguntarAPI(prompt){
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error('API: '+(j.error&&j.error.message||r.status));
   return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+}
+async function perguntarServidor(prompt){
+  const codigo=$('codigo').value.trim();ls.set('codigo',codigo||null);
+  let r;try{r=await fetch(SERVIDOR,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,codigo})});}
+  catch(e){throw new Error('Não consegui falar com o servidor da equipe. Verifique a internet.');}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.erro||('Servidor: '+r.status));
+  return j.text||'';
 }
 async function perguntarClaude(prompt){
   try{const {text}=await sample(prompt,{modelTier:'default'});return text;}
@@ -350,7 +369,7 @@ async function um(f){
   s.className='nome';s.textContent=f.name;i.className='info';i.textContent='Na fila…';li.append(s,i);lista.append(li);barra.hidden=false;
   try{
     const usar=$('usarIA').checked;
-    const perguntar=usar?(sample?perguntarClaude:perguntarAPI):null;
+    const perguntar=usar?(sample?perguntarClaude:SERVIDOR?perguntarServidor:perguntarAPI):null;
     const r=await processar({XLSX,ExcelJS,buffer:new Uint8Array(await f.arrayBuffer()),perguntar,monitorado:$('monit').value.trim(),progresso:m=>{i.textContent=m+'…';}});
     const p={saida:nomeSaida(f.name),blob:new Blob([r.buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})};prontos.push(p);
     i.textContent=r.itens.length+' linhas'+(usar?' · '+r.temas.length+' temas · '+r.verificar+' em amarelo para conferir':' · sem IA (TEMA em branco)')+' · "'+p.saida+'"';
